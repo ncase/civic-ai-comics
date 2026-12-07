@@ -2061,11 +2061,11 @@ describe("zh-TW visual feedback regression (2026 user review)", () => {
   const OVERVIEW_EXPECTED_IMAGE_PATCHES = 6;
 
   const CH3_A_B008_SOURCE_LINE_FRAGMENTS = [
-    "這是……淨讚數的",
-    "對數，再依時間",
-    "折扣……我想",
-    "是吧。",
+    "這是……",
+    "淨讚數的對數，",
+    "加上新鮮度……",
   ] as const;
+  const CH3_A_B008B_EXPECTED_TEXT = "那是正負號寫錯了嗎？";
 
   const CH5_B_CHEF_LEFT_SPEECH = "我需要做\n橙酒。";
   const CH5_B_CHEF_RIGHT_SPEECH = "噢！我需要\n柳橙汁。";
@@ -2081,18 +2081,23 @@ describe("zh-TW visual feedback regression (2026 user review)", () => {
     "Uber 必須出示車輛\n與駕駛證件",
   ] as const;
 
-  test("Ch3_A b008_body uses source-like four-line wrap inside right speech bubble", async () => {
+  test("Ch3_A b008_body and b008b_body use three-line wrap plus sign-error line inside right speech bubble", async () => {
     const spec = await loadCommittedTextSpec("Ch3_A");
     const entry = findBoxById(spec.boxes, "b008_body");
+    const subEntry = findBoxById(spec.boxes, "b008b_body");
     const rect = boxRect(entry);
+    const subRect = boxRect(subEntry);
     expect(entry?.text).toBeDefined();
     const lines = entry!.text!.split("\n");
-    expect(lines.length).toBeGreaterThanOrEqual(4);
+    expect(lines).toHaveLength(3);
     for (const fragment of CH3_A_B008_SOURCE_LINE_FRAGMENTS) {
       expect(entry!.text!).toContain(fragment);
     }
+    expect(subEntry?.text).toBe(CH3_A_B008B_EXPECTED_TEXT);
     expect(rect).toBeDefined();
-    expect(rect![3] - rect![1]).toBeLessThanOrEqual(1100);
+    expect(subRect).toBeDefined();
+    expect(subRect![1]).toBeGreaterThanOrEqual(rect![3]);
+    expect(subRect![3] - rect![1]).toBeLessThanOrEqual(1100);
   });
 
   test("Ch3_B b005_body keeps explicit newlines after Birdwatch and 認同之處", async () => {
@@ -2221,10 +2226,14 @@ describe("round two visual feedback", () => {
   const CH2_A_NOBODY = "當沒有人負責，就沒有人負責。";
 
   const CH3_A_B008_EXPECTED_LINES = [
-    "這是……淨讚數的",
-    "對數，再依時間",
-    "折扣……我想",
-    "是吧。",
+    "這是……",
+    "淨讚數的對數，",
+    "加上新鮮度……",
+  ] as const;
+  const CH3_A_B008B_EXPECTED_TEXT = "那是正負號寫錯了嗎？";
+  const CH3_A_B007_EXPECTED_LINES = [
+    "* reddit 在 2008 年最初的「熱門」演算法！",
+    "（裡面有個瑕疵，直到 2014 年才修好）",
   ] as const;
   const CH3_A_B010_EXPECTED_LINES = [
     "覺悟並非自我覺察，",
@@ -2292,14 +2301,26 @@ describe("round two visual feedback", () => {
     ]);
   });
 
-  test("Ch3_A b008_body keeps source-like line breaks with inset from left bubble edge", async () => {
+  test("Ch3_A b008_body, b008b_body, and b007_body match updated bubble and footnote layout", async () => {
     const spec = await loadCommittedTextSpec("Ch3_A");
     const entry = findBoxById(spec.boxes, "b008_body");
+    const subEntry = findBoxById(spec.boxes, "b008b_body");
+    const footnote = findBoxById(spec.boxes, "b007_body");
     const rect = boxRect(entry);
+    const subRect = boxRect(subEntry);
     expect(rect).toBeDefined();
+    expect(subRect).toBeDefined();
     expect(rect![0]).toBeGreaterThanOrEqual(CH3_A_B008_MIN_LEFT_X);
-    const lines = (entry?.text ?? "").split("\n");
-    expect(lines).toEqual([...CH3_A_B008_EXPECTED_LINES]);
+    expect(subRect![0]).toBeGreaterThanOrEqual(CH3_A_B008_MIN_LEFT_X);
+    expect(entry?.align).toBe("center");
+    expect(subEntry?.align).toBe("center");
+    expect((entry?.text ?? "").split("\n")).toEqual([...CH3_A_B008_EXPECTED_LINES]);
+    expect(subEntry?.text).toBe(CH3_A_B008B_EXPECTED_TEXT);
+    expect(entry?.font_size).toBeDefined();
+    expect(subEntry?.font_size).toBeDefined();
+    expect(subEntry!.font_size!).toBeLessThan(entry!.font_size!);
+    expect(footnote?.align).toBe("center");
+    expect((footnote?.text ?? "").split("\n")).toEqual([...CH3_A_B007_EXPECTED_LINES]);
   });
 
   test("Ch3_A b010_body gray quote box keeps centered source-like six-line wrap", async () => {
